@@ -1,66 +1,57 @@
-import React, { useState } from "react";
+import { useState } from "react";
 
 export default function LoginForm({ onSuccess }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const validate = () => {
-    if (!email) return "Email is required";
-    if (!/\S+@\S+\.\S+/.test(email)) return "Invalid email";
-    if (!password) return "Password is required";
-    return null;
-  };
+  const [success, setSuccess] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const validation = validate();
-    if (validation) {
-      setError(validation);
-      return;
-    }
     setError("");
-    setLoading(true);
+    setSuccess("");
 
     try {
-      const res = await fetch("/api/login", {
+      const res = await fetch("/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message);
 
-      onSuccess?.(data);
+      if (!res.ok) {
+        throw new Error(data.message);
+      }
+
+      setSuccess(data.message);
+      onSuccess();
     } catch (err) {
-      setError(err.message || "Something went wrong");
-    } finally {
-      setLoading(false);
+      setError(err.message || "Network request failed");
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} aria-label="login-form">
+    <form aria-label="login-form" onSubmit={handleSubmit}>
       <input
+        aria-label="email"
         placeholder="Email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
 
       <input
-        placeholder="Password"
+        aria-label="password"
         type="password"
+        placeholder="Password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
 
-      {error && <p role="alert">{error}</p>}
+      <button type="submit">Login</button>
 
-      <button type="submit" disabled={loading}>
-        {loading ? "Loading..." : "Login"}
-      </button>
+      {error && <p role="alert">{error}</p>}
+      {success && <p>{success}</p>}
     </form>
   );
 }
